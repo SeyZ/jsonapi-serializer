@@ -292,6 +292,32 @@ describe('JSON API Deserializer', function () {
     });
 
     describe('With multiple levels', function () {
+      it('propagates a rejected nested relationship to the caller', function () {
+        var error = new Error('Address lookup failed');
+        var dataSet = {
+          data: {
+            type: 'articles', id: '1',
+            relationships: { author: { data: { type: 'users', id: '2' } } }
+          },
+          included: [{
+            type: 'users', id: '2',
+            relationships: { address: { data: { type: 'addresses', id: '3' } } }
+          }]
+        };
+
+        return new JSONAPIDeserializer({
+          addresses: {
+            valueForRelationship: function () {
+              return Promise.reject(error);
+            }
+          }
+        }).deserialize(dataSet).then(function () {
+          throw new Error('Expected deserialization to reject');
+        }, function (reason) {
+          expect(reason).to.equal(error);
+        });
+      });
+
       it('should merge all include relationships to attributes', function (done) {
         var dataSet = {
           data: [{
