@@ -27,36 +27,26 @@ module.exports = function (jsonapi, data, opts) {
 
   function findIncluded(relationshipData, ancestry) {
     return new Promise(function (resolve) {
-      if (!jsonapi.included || !relationshipData) { resolve(null); }
+      if (!jsonapi.included || !relationshipData) { return resolve(null); }
 
       var included = _find(jsonapi.included, {
         id: relationshipData.id,
         type: relationshipData.type
       });
 
-      if (included) {
-        // To prevent circular references, check if the record type
-        // has already been processed in this thread
-        if (ancestry.indexOf(included.type) > -1) {
-          return Promise
-            .all([extractAttributes(included)])
-            .then(function (results) {
-              var attributes = results[0];
-              var relationships = results[1];
-              resolve(_extend(attributes, relationships));
-            });
-        }
+      if (!included) { return resolve(null); }
 
-        return Promise
-          .all([extractAttributes(included), extractRelationships(included, ancestry + ':' + included.type + included.id)])
-          .then(function (results) {
-            var attributes = results[0];
-            var relationships = results[1];
-            resolve(_extend(attributes, relationships));
-          });
-      } else {
-        return resolve(null);
+      var attributes = extractAttributes(included);
+      // Stop at an already visited type to prevent circular references.
+      if (!included.relationships || ancestry.indexOf(included.type) > -1) {
+        return resolve(attributes);
       }
+
+      var path = ancestry + ':' + included.type + included.id;
+      resolve(extractRelationships(included, path)
+        .then(function (relationships) {
+          return _extend(attributes, relationships);
+        }));
     });
   }
 
