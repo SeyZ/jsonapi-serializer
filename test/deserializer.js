@@ -7,6 +7,25 @@ var _ = require('lodash');
 var JSONAPIDeserializer = require('../lib/deserializer');
 
 describe('JSON API Deserializer', function () {
+  describe('empty primary collection', function () {
+    it('resolves to an empty array without transforming a record', function () {
+      var deserializer = new JSONAPIDeserializer({
+        transform: function () { throw new Error('unexpected record'); }
+      });
+      return deserializer.deserialize({ data: [] }).then(function (result) {
+        expect(result).to.deep.equal([]);
+      });
+    });
+
+    it('passes an empty array to the callback', function (done) {
+      new JSONAPIDeserializer().deserialize({ data: [] }, function (err, result) {
+        if (err) { return done(err); }
+        expect(result).to.deep.equal([]);
+        done();
+      });
+    });
+  });
+
   describe('simple JSONAPI array document', function () {
     it('should returns attributes', function (done) {
       var dataSet = {
